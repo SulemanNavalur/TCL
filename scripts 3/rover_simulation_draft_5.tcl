@@ -1,0 +1,184 @@
+# Implementation of the Rover
+namespace eval ::rover {
+
+    namespace ensemble create -map {
+        move {::rover::move}
+        rotate {::rover::rotate}
+        sense {::rover::sense}
+        set_target {::rover::set_target}
+    }
+
+    variable current_location {0 0}
+    variable target_location {0 0}
+    variable orientation 0
+
+    proc move {direction} {
+        if {$direction eq "forward"} {
+            # Move the rover forward one step
+            set x [lindex $rover::current_location 0]
+            set y [lindex $rover::current_location 1]
+
+            switch $rover::orientation {
+                0 {
+                    incr x
+                }
+                90 {
+                    incr y
+                }
+                180 {
+                    incr x -1
+                }
+                270 {
+                    incr y -1
+                }
+                default {
+                    puts "ERROR: Unkown orientation"
+                }
+            }
+            set rover::current_location [list $x $y]
+            puts "ROVER: location is now $rover::current_location"
+            return [environment::update_rover $rover::current_location] 
+        } elseif {$direction eq "backward"} {
+            # Move the rover backward one step
+            # Implement your logic here
+            return 0 ;# Return 1 if movement was completed
+        }
+        return 0 ;# Return 0 if invalid direction
+    }
+
+    proc rotate {direction} {
+        if {$direction eq "clockwise"} {
+            # Rotate the rover clockwise 90 degrees
+
+            switch $rover::orientation {
+                0 {
+                    set rover::orientation 90
+                }
+                90 {
+                    set rover::orientation 180
+                }
+                180 {
+                    set rover::orientation 270
+                }
+                270 {
+                    set rover::orientation 0
+                }
+            }
+            puts "ROVER: orientation is now $rover::orientation"
+            return 1 ;# Return 1 if rotation was completed
+        } elseif {$direction eq "counterclockwise"} {
+            # Rotate the rover counterclockwise 90 degrees
+
+            switch $rover::orientation {
+                0 {
+                    set rover::orientation 270
+                }
+                90 {
+                    set rover::orientation 0
+                }
+                180 {
+                    set rover::orientation 90
+                }
+                270 {
+                    set rover::orientation 180
+                }
+            }
+            puts "ROVER: orientation is now $rover::orientation"
+            return 1 ;# Return 1 if rotation was completed
+        }
+        return 0 ;# Return 0 if invalid direction
+    }
+
+    proc sense {location} {
+        if {$location eq "front"} {
+            # Sense for obstacles in the front
+            # Implement your logic here
+            return 1 ;# Return 1 if obstacles detected
+        } elseif {$location eq "left"} {
+            # Sense for obstacles on the left
+            # Implement your logic here
+            return 1 ;# Return 1 if obstacles detected
+        } elseif {$location eq "right"} {
+            # Sense for obstacles on the right
+            # Implement your logic here
+            return 1 ;# Return 1 if obstacles detected
+        }
+        return 0 ;# Return 0 if invalid location
+    }
+
+    proc set_target {x y} {
+        # Set the target location for the rover
+        set ::rover::target_location [list $x $y]
+    }
+}
+
+# Implementation of the Environment
+namespace eval ::environment {
+
+    namespace ensemble create -map {
+            create          {::environment::create}
+            add_obstacle    {::environment::add_obstacle}
+            update_rover    {::environment::update_rover}
+            is_transitable  {::environment::is_transitable}
+    }
+
+    variable exploration_area 0
+    variable obstacles {}
+    variable rover_location {0 0}
+
+    proc create {size} {
+        # Create the exploration area
+        set ::environment::exploration_area $size
+        set ::environment::rover_location {0 0}
+        puts "ENVIRONMENT: created exploration area of $size x $size"
+    }
+
+    proc add_obstacle {llx lly {urx ""} {ury ""}} {
+        # Add an obstacle to the exploration area
+        if {$urx == "" || $ury == ""} {
+            lappend environment::obstacles [list $llx $lly]
+        }
+    }
+
+    proc update_rover {coord} {
+        set x [lindex $coord 0]
+        set y [lindex $coord 1]
+        # Check that the rover moved only 1 square
+        set current_x [lindex $environment::rover_location 0]
+        set current_y [lindex $environment::rover_location 1]
+        if {[expr {abs($x - $current_x) + abs($y - $current_y)}] != 1} {
+            puts "ENVIRONMENT ERROR: forbidden movement"
+        }
+
+        if {$x > $environment::exploration_area || $y > $environment::exploration_area} {
+            puts "ENVIRONMENT ERROR: forbidden location"
+        }
+
+        if {$coord in $environment::obstacles} {
+            puts "ENVIRONMENT ERROR: Rover crash!!!"
+        }       
+
+        # Update the rover's location
+        set ::environment::rover_location $coord
+        puts "ENVIRONMENT: rover location is now $environment::rover_location"
+    }
+
+    proc is_transitable {x y} {
+        # Check if the given square is transitable
+    }
+}
+
+puts "> Create exploration area of 5x5"
+environment create 5
+
+# Hook rover's movement to the environment
+# Move the rover and confirm environment acknowledges the new location
+puts "> Move rover to 1,0"
+rover move forward
+
+puts "> Add one obstacle at 2,0"
+environment add_obstacle 2 0
+
+# Confirm rover crashes
+puts "> Move forward"
+rover move forward
